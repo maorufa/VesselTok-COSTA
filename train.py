@@ -4,11 +4,7 @@ Minimal version of implicit_fn_attempt/im_training/train_val.py + train_utils.py
 Loss (paper Eq. 2): BCE(occupancy) + 0.001 * KL.
 Optimizer: AdamW, lr 5e-5, linear warmup, then cosine decay to 1e-6.
 
-Example:
-    python train.py --epochs 300 --out runs/laptop_300
-Resume after a stop:
-    python train.py --epochs 300 --out runs/laptop_300 --resume
-"""
+
 import argparse
 import csv
 import math
