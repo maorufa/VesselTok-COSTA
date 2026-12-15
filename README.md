@@ -64,6 +64,22 @@ Table 1 of the paper, so test numbers are directly comparable.
 
 Reference numbers from the paper (Table 1, COSTA): clDice 77.26, CD 1.64, |Δβ0| 26.81, |Δβ1| 26.83.
 
+## Results (laptop run, 300 epochs)
+
+Trained on COSTA only (269 graphs), Mac M4, about 4 h, batch 8 × 4 accumulation, lr 5e-5.
+The model was checked to give identical outputs to the official VesselTok code.
+
+| | |
+|---|---|
+| Val BCE | 0.585 ("always outside") → 0.426 |
+| Best val IoU | 0.285 (epoch 270) |
+
+![Training curves](results/laptop_300/curves.png)
+![Prediction vs ground truth](results/laptop_300/slices.png)
+
+**Limitation:** reconstructions are still blurry. The paper trains for 24,000 epochs
+(about 4 days on an A100), about 350× more updates than this run.
+
 ## Citation
 
 If you use this code, please cite the original VesselTok paper and the COSTA dataset:
