@@ -56,7 +56,7 @@ Table 1 of the paper, so test numbers are directly comparable.
 
 - [x] COSTA splits from the official combined split
 - [x] Step 2: graph loading, occupancy field (Eq. 1), query sampling, dataset
-- [ ] Step 3: model — Fourier encoding, encoder (FPS + cross/self-attention), VAE, decoder
+- [x] Step 3: model — Fourier encoding, encoder (FPS + cross/self-attention), VAE, decoder
 - [ ] Step 4: training
 - [ ] Step 5: inference — grid decoding, thresholding, skeletonization, graph extraction
 - [ ] Step 6: evaluation — clDice, Chamfer distance, |Δβ0|, |Δβ1|
