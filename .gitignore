@@ -1,0 +1,23 @@
+# Data (derived from COSTA; never commit)
+data/
+DATASET_BASE/
+*.zip
+*.vtp
+*.npz
+
+# Training outputs
+checkpoints/
+outputs/
+runs/
+*.pt
+*.pth
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.cache/
+
+# OS
+.DS_Store
