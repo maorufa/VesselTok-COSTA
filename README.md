@@ -111,6 +111,30 @@ This shows that the reimplementation is correct, and that the blurry laptop resu
 training length (about 2,400 updates vs. 18,000 epochs), not from a bug. The pretrained weights
 will be used for inference and evaluation (steps 5–6) so the results can be compared with Table 1.
 
+### 2. "The ground-truth vessels look disconnected — is the preprocessing wrong?"
+
+**Investigated with [`check_connectivity.py`](check_connectivity.py): the preprocessing is not the cause.**
+The script reads every raw `.vtp` file with pyvista alone, then loads it again with our loader
+and compares them ([summary](results/connectivity/summary.txt), [per-graph table](results/connectivity/connectivity.csv)):
+
+| Check (355 COSTA graphs) | Result |
+|---|---|
+| Loader keeps all nodes, edges and components (normalization = shift + scale only) | **355 / 355** |
+| Connected components per graph (raw files) | median 6 (min 1, max 30) |
+| Graphs that are a single component | 28 / 355 |
+| Share of nodes in the largest component | median 95% |
+| Distance from the small pieces to the main tree | median 5.5 mm |
+
+So the small fragments are already in the original COSTA centerlines (short gaps in thin or faint
+vessels from the centerline extraction), not created by our code.
+
+**The figure was also misleading.** The old `slices.png` showed only a thin slab (|z| < 0.08), so vessels
+leaving the slab looked cut. `show_slices.py` now also shows the full depth (rows 3–4 of the figure
+above), where the ground truth is a connected tree and the model reproduces it.
+
+We deliberately keep the ground truth unchanged (no merging of fragments), since the paper's
+metrics, including |Δβ0|, are computed against the original graphs.
+
 ## Citation
 
 If you use this code, please cite the original VesselTok paper and the COSTA dataset:

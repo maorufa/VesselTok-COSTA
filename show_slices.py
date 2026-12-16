@@ -1,4 +1,8 @@
-"""Compare true vessels with the model's prediction on thin slices of validation graphs.
+"""Compare true vessels with the model's prediction on validation graphs.
+
+Top two rows: a thin slab |z| < 0.08 (vessels that leave the slab look cut).
+Bottom two rows: the full depth (all z), which shows the whole vessel tree.
+Both are maximum projections along z.
 
 Usage:
     python show_slices.py runs/laptop_300
@@ -26,34 +30,43 @@ model.eval()
 print(f"checkpoint: epoch {ckpt['epoch'] + 1}, val IoU {ckpt['val_iou']:.3f}")
 
 ds = COSTADataset("val", "DATASET_BASE/VesselTok_Data_Release/all_centerlines", "splits")
-
-# a thin slab |z| < 0.08 on a 192 x 192 grid, shown as a max projection
 n = 192
 xs = np.linspace(-1, 1, n)
-zs = np.linspace(-0.08, 0.08, 9)
-X, Y, Z = np.meshgrid(xs, xs, zs, indexing="ij")
-grid = np.stack([X, Y, Z], axis=-1).reshape(-1, 3).astype(np.float32)
+VIEWS = [("slab |z| < 0.08", np.linspace(-0.08, 0.08, 9)),
+         ("full depth", np.linspace(-1, 1, 96))]   # z step 0.021 < tube width 0.032
 
-fig, axes = plt.subplots(2, 3, figsize=(13, 9))
+
+def make_grid(zs):
+    X, Y, Z = np.meshgrid(xs, xs, zs, indexing="ij")
+    return np.stack([X, Y, Z], axis=-1).reshape(-1, 3).astype(np.float32)
+
+
+fig, axes = plt.subplots(4, 3, figsize=(13, 17))
 for col, idx in enumerate([0, 5, 10]):
     points, edges = ds.graphs[idx]
-    truth = occupancy(grid, points, edges).reshape(n, n, 9).max(axis=2)
-
     p = torch.from_numpy(points)[None].to(device)
     mask = torch.zeros(1, len(points), dtype=torch.bool, device=device)
     with torch.no_grad():
         z, mean, logvar, kl = model.encoder(p, mask, random_start=False)
-        chunks = [model.decoder(mean, torch.from_numpy(c)[None].to(device)) for c in np.array_split(grid, 8)]
-    prob = torch.sigmoid(torch.cat(chunks, dim=1)).cpu().numpy().reshape(n, n, 9).max(axis=2)
 
-    axes[0, col].imshow(truth.T, origin="lower", cmap="gray")
-    axes[0, col].set_title(f"{ds.files[idx].stem}\nground truth")
-    axes[1, col].imshow(prob.T, origin="lower", cmap="magma", vmin=0, vmax=1)
-    axes[1, col].set_title("model: probability of 'inside'")
+    for v, (name, zs) in enumerate(VIEWS):
+        grid = make_grid(zs)
+        truth = occupancy(grid, points, edges).reshape(n, n, len(zs)).max(axis=2)
+        with torch.no_grad():
+            chunks = [model.decoder(mean, torch.from_numpy(c)[None].to(device))
+                      for c in np.array_split(grid, max(1, len(grid) // 2**18))]
+        prob = torch.sigmoid(torch.cat(chunks, dim=1)).cpu().numpy().reshape(n, n, len(zs)).max(axis=2)
+
+        axes[2 * v, col].imshow(truth.T, origin="lower", cmap="gray")
+        axes[2 * v, col].set_title(f"{ds.files[idx].stem}\nground truth, {name}" if v == 0
+                                   else f"ground truth, {name}")
+        axes[2 * v + 1, col].imshow(prob.T, origin="lower", cmap="magma", vmin=0, vmax=1)
+        axes[2 * v + 1, col].set_title(f"model: probability of 'inside', {name}")
 
 for ax in axes.flat:
     ax.axis("off")
-fig.suptitle(f"{run.name}, epoch {ckpt['epoch'] + 1}: true vessels (top) vs prediction (bottom), slab |z| < 0.08")
-fig.tight_layout()
+fig.suptitle(f"{run.name}, epoch {ckpt['epoch'] + 1}: ground truth vs prediction "
+             f"(rows 1-2: thin slab, rows 3-4: full depth)")
+fig.tight_layout(rect=(0, 0, 1, 0.98))   # leave room for the title
 fig.savefig(run / "slices.png", dpi=100)
 print("saved", run / "slices.png")
