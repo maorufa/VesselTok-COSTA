@@ -57,7 +57,7 @@ Table 1 of the paper, so test numbers are directly comparable.
 - [x] COSTA splits from the official combined split
 - [x] Step 2: graph loading, occupancy field (Eq. 1), query sampling, dataset
 - [x] Step 3: model — Fourier encoding, encoder (FPS + cross/self-attention), VAE, decoder
-- [ ] Step 4: training
+- [x] Step 4: training
 - [ ] Step 5: inference — grid decoding, thresholding, skeletonization, graph extraction
 - [ ] Step 6: evaluation — clDice, Chamfer distance, |Δβ0|, |Δβ1|
 - [ ] Results on the COSTA test split
@@ -79,6 +79,37 @@ The model was checked to give identical outputs to the official VesselTok code.
 
 **Limitation:** reconstructions are still blurry. The paper trains for 24,000 epochs
 (about 4 days on an A100), about 350× more updates than this run.
+
+## Supervisor feedback and how it was addressed
+
+After the 300-epoch run, two points came up in a meeting with my supervisor.
+
+### 1. "Use the authors' trained weights to avoid the long training"
+
+The authors released their trained Stage-1 VesselTok checkpoint in the same Hugging Face release
+(`checkpoints/vessel_tok/best_model.pth`, 395 MB, epoch 18001, config `kl_d256_m512_l4`).
+It was trained on the paper's *combined* dataset (8 anatomies, COSTA included). Our COSTA test
+split is the same as theirs, so the test graphs were not used in training.
+
+The official parameter names differ from ours (for example `cross_attend_blocks.0.fn.to_q` vs
+`encoder.cross_attn.to_q`), but the computation is the same. [`convert_official.py`](convert_official.py)
+renames the weights and checks that every one of them is loaded (all 320 tensors, none missing or unexpected).
+
+```bash
+hf download chinmay55/VesselTok-data --repo-type dataset \
+    --include "checkpoints/vessel_tok/best_model.pth" --local-dir .
+python convert_official.py checkpoints/vessel_tok/best_model.pth runs/official
+python show_slices.py runs/official
+```
+
+**Result:** with the official weights, **our own model code** reconstructs sharp vessels that follow the
+ground truth (bottom row), instead of the blur from our 300-epoch run:
+
+![Official weights in our code](results/official/slices.png)
+
+This shows that the reimplementation is correct, and that the blurry laptop result comes from
+training length (about 2,400 updates vs. 18,000 epochs), not from a bug. The pretrained weights
+will be used for inference and evaluation (steps 5–6) so the results can be compared with Table 1.
 
 ## Citation
 
