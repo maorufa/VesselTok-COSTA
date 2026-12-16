@@ -1,0 +1,7 @@
+graphs checked:                       355
+loader keeps nodes/edges/components:  355 of 355
+components per graph:                 median 6, mean 7.0, min 1, max 30
+graphs that are a single component:   28 of 355
+largest component, share of nodes:    median 95%
+gap from small pieces to main tree:   median 5.5 mm
+saved results/connectivity/connectivity.csv
