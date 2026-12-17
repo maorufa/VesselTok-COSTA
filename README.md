@@ -150,10 +150,17 @@ metrics follow the authors' evaluation code. Per-graph values: [metrics.csv](res
 
 **clDice is reproduced.** The Betti errors are higher. In almost every graph the prediction has more
 components (thin vessels break into fragments; 47/52 graphs) and fewer loops (49/52) than the ground
-truth, whose loops are partly caused by neighbouring tubes of radius 0.016 touching each other.
+truth. The loops are real structures of the ground-truth graphs, not an artifact of the evaluation:
+the original COSTA graphs contain about 80 loops each, and the rendered ground-truth volume about 68,
+since tubes of radius 0.016 fill in the smallest loops. The model closes most of the remaining small
+loops as well, which matches the paper's observation that the pseudo-radius trades reconstruction
+quality against loop preservation (Sec. 4.6, Fig. 7).
 The paper computes Betti numbers on the graph extracted from the occupancy field (App. C.3), while the
-released script (`compute_betti_chars.py`), which we follow, uses voxel skeletons, so the exact
-protocol behind Table 1 is unclear. We also use the latent mean and a fixed FPS start instead of random ones.
+released script (`compute_betti_chars.py`), which we follow, uses voxel skeletons and removes skeleton
+pieces below a size threshold (2 voxels in its `main()`, 5 by default), so the exact protocol behind
+Table 1 is unclear. We also use the latent mean and a fixed FPS start instead of random ones.
+A sensitivity analysis of these evaluation settings is in progress.
+
 ## Citation
 
 If you use this code, please cite the original VesselTok paper and the COSTA dataset:
