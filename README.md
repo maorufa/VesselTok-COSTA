@@ -58,9 +58,9 @@ Table 1 of the paper, so test numbers are directly comparable.
 - [x] Step 2: graph loading, occupancy field (Eq. 1), query sampling, dataset
 - [x] Step 3: model — Fourier encoding, encoder (FPS + cross/self-attention), VAE, decoder
 - [x] Step 4: training
-- [ ] Step 5: inference — grid decoding, thresholding, skeletonization, graph extraction
-- [ ] Step 6: evaluation — clDice, Chamfer distance, |Δβ0|, |Δβ1|
-- [ ] Results on the COSTA test split
+- [x] Step 5: inference — grid decoding, thresholding, skeletonization, graph extraction
+- [x] Step 6: evaluation — clDice, Chamfer distance, |Δβ0|, |Δβ1|
+- [x] Results on the COSTA test split
 
 Reference numbers from the paper (Table 1, COSTA): clDice 77.26, CD 1.64, |Δβ0| 26.81, |Δβ1| 26.83.
 
@@ -135,6 +135,25 @@ above), where the ground truth is a connected tree and the model reproduces it.
 We deliberately keep the ground truth unchanged (no merging of fragments), since the paper's
 metrics, including |Δβ0|, are computed against the original graphs.
 
+## Results on the COSTA test set (official pretrained weights)
+
+52 test graphs, 512³ grid, threshold 0.5 ([`reconstruct.py`](reconstruct.py), [`evaluate.py`](evaluate.py));
+metrics follow the authors' evaluation code. Per-graph values: [metrics.csv](results/official/metrics.csv).
+
+| Metric | Ours | Paper (Table 1, COSTA) |
+|---|---|---|
+| clDice ↑ | **79.96** | 77.26 |
+| Chamfer distance ↓ | 0.00205 (raw, squared) | 1.64 (unit not stated in the paper) |
+| \|Δβ0\| ↓ | 35.63 | 26.81 |
+| \|Δβ1\| ↓ | 51.85 | 26.83 |
+| Voxel IoU | 45.56 | – |
+
+**clDice is reproduced.** The Betti errors are higher. In almost every graph the prediction has more
+components (thin vessels break into fragments; 47/52 graphs) and fewer loops (49/52) than the ground
+truth, whose loops are partly caused by neighbouring tubes of radius 0.016 touching each other.
+The paper computes Betti numbers on the graph extracted from the occupancy field (App. C.3), while the
+released script (`compute_betti_chars.py`), which we follow, uses voxel skeletons, so the exact
+protocol behind Table 1 is unclear. We also use the latent mean and a fixed FPS start instead of random ones.
 ## Citation
 
 If you use this code, please cite the original VesselTok paper and the COSTA dataset:
